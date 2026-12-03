@@ -1,6 +1,7 @@
 # Simulatore Caduta Massi 2D (`v65_rev4`)
 
 Simulatore stocastico 2D (Monte Carlo) per l'analisi delle traiettorie di caduta massi su versante naturale o antropizzato, corredato da uno strumento grafico dedicato per la preparazione dei profili topografici e litologici a partire dai dati esportati da **QGIS Profile Tool**.
+
 ATTENZIONE. SOFTWARE COMPLETAMENTE GENERATO DA GEMINIAI DA USARE SOLO A TITOLO SPERIMENTALE E PER GIOCO, NON PER CASI REALI E PER QUESTIONI DI SICUREZZA
 ---
 
