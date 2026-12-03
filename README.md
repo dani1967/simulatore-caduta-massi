@@ -1,164 +1,105 @@
-# Simulatore Caduta Massi (Rockfall Simulator)
+# Simulatore Caduta Massi 2D (`v65_rev4`)
 
-Questo repository contiene un'applicazione Python per la simulazione della caduta massi, sviluppata con Matplotlib per la visualizzazione e PyQt5 per l'interfaccia grafica (GUI). Il simulatore permette di modellare il movimento di uno o più massi su un pendio, calcolando le loro traiettorie, velocità ed energie, sia in caduta libera che a contatto con la superficie. Tutto il codice è stato generato da Gemini AI con minimo intervento umano.
+Simulatore stocastico 2D (Monte Carlo) per l'analisi delle traiettorie di caduta massi su versante naturale o antropizzato, corredato da uno strumento grafico dedicato per la preparazione dei profili topografici e litologici a partire dai dati esportati da **QGIS Profile Tool**.
+ATTENZIONE. SOFTWARE COMPLETAMENTE GENERATO DA GEMINIAI DA USARE SOLO A TITOLO SPERIMENTALE E PER GIOCO, NON PER CASI REALI E PER QUESTIONI DI SICUREZZA
+---
 
 ## Caratteristiche Principali
 
-* **Simulazione Fisica Dettagliata**: Modella la caduta dei massi considerando gravità, attrito di rotolamento e resistenza dell'aria.
-* **Gestione Collisioni**: Implementa un modello di collisione con il pendio basato su coefficienti di restituzione normale e tangenziale.
-* **Pendio Personalizzabile**: Possibilità di definire il profilo del pendio tramite un file CSV, specificando coordinate X, Y e i coefficienti di restituzione lungo il percorso.
-* **Generazione Multi-Massa**: Simula la caduta di più massi contemporaneamente con parametri iniziali casuali (volume, densità, coefficienti di attrito e drag).
-* **Visualizzazione Grafica Interattiva**: Mostra le traiettorie dei massi in tempo reale su un grafico matplotlib integrato nella GUI.
-* **Tabella dei Risultati**: Presenta i dati finali di ciascun masso (posizione, altezza, energia cinetica finale) in una tabella riassuntiva.
-* **Esportazione Dati**: Consente di salvare i dati di output dettagliati di tutte le simulazioni in un file CSV per analisi successive.
-* **Interfaccia Utente Intuitiva (GUI)**: Facile da usare grazie a un'interfaccia grafica ben organizzata che permette di impostare i parametri e controllare la simulazione.
-* **Criteri di Arresto Flessibili**: I massi si fermano se la loro velocità scende sotto una soglia, se escono dai limiti definiti del pendio o se il tempo massimo di simulazione viene raggiunto.
-* **Generazione Report PDF**: Possibilità di generare un report PDF con grafici e dati riassuntivi della simulazione.
-* **Grafico a Torta Stati Finali**: Visualizzazione della distribuzione degli stati finali dei massi (es. fermo, uscito dall'area, in movimento).
+* **Motore Fisico Ibrido (`simulatore_masso_65_rev4.py`):**
+  * Simula l'alternanza dinamica tra **volo balistico (saltazione)** e **rotolamento/strisciamento** lungo profili interpolati tramite *Cubic Spline*.
+  * Gestisce due geometrie di blocco (**Sfera** e **Prisma** con dimensioni variabili $L \times H \times P$), tenendo conto del momento d'inerzia, della resistenza aerodinamica e del fattore di forma/spigolosità nel rotolamento.
+  * Include meccanismi di **rilancio in saltazione** per distacco su convessità topografiche, rotture di pendio e urto contro macro-asperità.
+  * Calcola l'energia cinetica totale (traslazionale + rotazionale), l'energia potenziale e il **runout al 95° percentile** in conformità alle **NTC 2018**, generando istogrammi statistici, report CSV e log di debug automatici.
 
-## Requisiti
+* **Costruttore Profili e Terreni (`costruttore_csv_simulatore.py`):**
+  * Importa direttamente file esportati da **QGIS Profile Tool** (`.csv`, `.txt`, `.tsv`, `.dat`) gestendo automaticamente separatori, virgole decimali e intestazioni.
+  * Permette di selezionare gruppi di punti (da tabella o per fasce di distanza $X$ / quota $Y$) e assegnare rapidamente la litologia/copertura tramite menu a tendina con coefficienti di restituzione normale ($r$) e tangenziale ($e_t$) preimpostati e personalizzabili.
+  * Esporta il profilo nel formato `x,y,r,et` pronto per il simulatore.
 
-Per eseguire il simulatore, è necessario avere installato Python e le seguenti librerie:
+---
+
+## Struttura del Repository
+
+```text
+simulatore-caduta-massi/
+├── simulatore_masso_65_rev4.py     # Applicazione principale di simulazione Monte Carlo
+├── costruttore_csv_simulatore.py   # Utility GUI per creare CSV x,y,r,et da QGIS Profile Tool
+├── esempio_simulatore_masso.csv    # Profilo sintetico pronto (x, y, r, et) per testare il simulatore
+├── esempio_costruttore_csv.csv     # Profilo grezzo sintetico (Distanza_m, Quota_m) per testare il costruttore
+├── ISTRUZIONI_GITHUB.md            # Guida alla gestione del repository e delle release
+├── README.md                       # Documentazione del progetto
+└── .gitignore                      # Esclusione file temporanei, log e build locali
+```
+
+---
+
+## Requisiti e Installazione
+
+Il software richiede **Python 3.10+** e le seguenti librerie:
 
 * `numpy`
+* `pandas`
+* `scipy`
 * `matplotlib`
 * `PyQt5`
-* `scipy`
-* `pandas`
 
-## Puoi installare queste librerie tramite `pip`:
+### Installazione rapida tramite ambiente virtuale
+
+**Su Ubuntu / Linux:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install numpy pandas scipy matplotlib PyQt5
+```
+
+**Su Windows (Prompt dei comandi / PowerShell):**
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install --upgrade pip
+pip install numpy pandas scipy matplotlib PyQt5
+```
+
+---
+
+## Guida Rapida all'Uso
+
+### 1. Preparazione del profilo topografico e litologico
+1. Avvia il costruttore profili:
+   ```bash
+   python costruttore_csv_simulatore.py
+   ```
+2. Clicca su **1. Importa Profile Tool / CSV** e seleziona il file esportato da QGIS (puoi provare subito con `esempio_costruttore_csv.csv`).
+3. Seleziona i tratti del versante nella tabella o tramite le fasce **X [min..max]** / **Quota Y [min..max]`, scegli il tipo di terreno dal menu a tendina (es. *Roccia sana*, *Detrito grossolano*, *Bosco misto a detrito*) ed eventualmente affina i valori di $r$ ed $e_t$.
+4. Clicca su **2. Esporta CSV Simulatore** per generare il file `x,y,r,et`.
+
+### 2. Esecuzione della simulazione
+1. Avvia il simulatore:
+   ```bash
+   python simulatore_masso_65_rev4.py
+   ```
+2. Clicca su **Carica Pendio da CSV** e carica `esempio_simulatore_masso.csv` (oppure il CSV appena esportato).
+3. Imposta il numero di lanci Monte Carlo, la forma e le dimensioni dei massi e l'attrito di volvimento nel pannello laterale.
+4. Clicca su **Avvia Simulazione**. Al termine puoi consultare il **Report Statistico NTC** (distribuzione dei punti di arresto e 95° percentile) ed esportare i risultati completi con **Salva Dati Output CSV**.
+
+---
+
+## Creazione Eseguibile Standalone (PyInstaller)
+
+Per generare un eseguibile autonomo (su Windows o Linux) dentro l'ambiente Python in cui sono installate le dipendenze:
 
 ```bash
-pip install numpy matplotlib pyqt5 scipy pandas\
-```
-## Simulatore di Caduta Massi
-Questo progetto implementa un simulatore di caduta massi con interfaccia grafica (GUI) basato su PyQt5, che permette di modellare il movimento di blocchi rocciosi su un pendio. Il simulatore calcola le traiettorie, le energie e gli stati finali dei massi, considerando vari parametri fisici e la possibilità di caricare profili di pendio personalizzati da file CSV.
-
-Caratteristiche Principali
-Simulazione Fisica Dettagliata: Modella la caduta dei massi considerando gravità, attrito di rotolamento e resistenza dell'aria.
-
-Gestione Collisioni: Implementa un modello di collisione con il pendio basato su coefficienti di restituzione normale e tangenziale.
-
-Pendio Personalizzabile: Possibilità di definire il profilo del pendio tramite un file CSV, specificando coordinate X, Y e i coefficienti di restituzione lungo il percorso.
-
-Generazione Multi-Massa: Simula la caduta di più massi contemporaneamente con parametri iniziali casuali (volume, densità, coefficienti di attrito e drag).
-
-Visualizzazione Grafica Interattiva: Mostra le traiettorie dei massi in tempo reale su un grafico matplotlib integrato nella GUI.
-
-Tabella dei Risultati: Presenta i dati finali di ciascun masso (posizione, altezza, energia cinetica finale) in una tabella riassuntiva.
-
-Esportazione Dati: Consente di salvare i dati di output dettagliati di tutte le simulazioni in un file CSV per analisi successive.
-
-Interfaccia Utente Intuitiva (GUI): Facile da usare grazie a un'interfaccia grafica ben organizzata che permette di impostare i parametri e controllare la simulazione.
-
-Criteri di Arresto Flessibili: I massi si fermano se la loro velocità scende sotto una soglia, se escono dai limiti definiti del pendio o se il tempo massimo di simulazione viene raggiunto.
-
-Requisiti
-Python 3.x
-
-numpy
-
-matplotlib
-
-PyQt5
-
-scipy
-
-pandas
-
-Installazione
-Clona il repository (o scarica il file simulatore_masso_06.py):
-
-Bash
-```
-git clone https://github.com/dani1967/massoAI.git
-cd massoAI
+python -m PyInstaller --noconsole --clean \
+  --collect-all PyQt5 \
+  --hidden-import=PyQt5.sip \
+  --hidden-import=matplotlib.backends.backend_qt5agg \
+  simulatore_masso_65_rev4.py
 ```
 
-##Crea un ambiente virtuale (raccomandato):
+---
 
-Bash
+## Avvertenze Tecniche
 
-```
-python -m venv venv
-```
-# Su Windowshe public, the best way to achieve this is to make it
-
-```.\venv\Scripts\activate```
-# Su macOS/Linux
-```source venv/bin/activate```
-## Installa le dipendenze:
-
-
-Bash
-```
-pip install numpy matplotlib PyQt5 scipy pandas
-```
-Utilizzo
-Per avviare l'applicazione, esegui il file Python:
-
-
-Bash
-```
-python simulatore_masso_06.py
-```
-## Interfaccia Utente:
-
-Pannello Parametri di Simulazione: Consente di modificare i parametri globali della simulazione come gravità, passo temporale, numero di massi, intervalli di volume e densità, ecc.
-
-## Pulsanti di Controllo:
-
-Avvia Simulazione: Inizia la simulazione con i parametri correnti.
-
-Reset Simulazione: Resetta la simulazione e i suoi parametri ai valori di default.
-
-Carica Pendio da CSV: Permette di importare un profilo di pendio personalizzato da un file CSV. Il CSV deve contenere le colonne x, y, r (coefficiente di restituzione normale) e et (coefficiente di restituzione tangenziale).
-
-Salva Output CSV: Esporta tutti i dati di output della simulazione in un file CSV.
-
-Genera Report PDF: Genera un report PDF con i grafici e i dati riassuntivi.
-
-Genera Grafico Torta Stati Finali: Mostra un grafico a torta della distribuzione degli stati finali dei massi.
-
-Visualizzazione Grafica: Mostra le traiettorie dei massi in tempo reale.
-
-Tabella Risultati: Visualizza i risultati finali per ciascun masso simulato.
-
-Tabella Pendio: Mostra i punti discreti del pendio caricato da CSV o generato di default.
-
-## Struttura del Codice
-BloccoMasso: Classe che rappresenta un singolo masso con le sue proprietà fisiche e stato.
-
-SimulatoreCadutaMassi: Classe principale per la logica fisica della simulazione, la gestione dei parametri e l'aggiornamento dello stato dei massi.
-
-MainWindow: Classe che gestisce l'interfaccia utente grafica (GUI) usando PyQt5, collegando gli input dell'utente alla logica di simulazione e visualizzando i risultati.
-
-## Esempio di File CSV per il Pendio
-Il file CSV per il pendio deve avere il seguente formato (intestazioni incluse):
-
-Snippet di codice
-```
-x,y,r,et
-0.0,50.0,0.7,0.8
-10.0,45.0,0.68,0.78
-20.0,40.0,0.65,0.75
-30.0,35.0,0.62,0.72
-40.0,30.0,0.6,0.7
-50.0,25.0,0.58,0.68
-60.0,20.0,0.55,0.65
-70.0,18.0,0.55,0.65
-80.0,15.0,0.55,0.65
-90.0,10.0,0.55,0.65
-100.0,5.0,0.55,0.65
-```
-Dove:
-
-x: Coordinata X del punto sul pendio.
-
-y: Coordinata Y del punto sul pendio.
-
-r: Coefficiente di restituzione normale in quel punto (tra 0 e 1).
-
-et: Coefficiente di restituzione tangenziale in quel punto (tra 0 e 1).
-
- 
+I coefficienti di restituzione e di attrito predefiniti costituiscono valori indicativi di riferimento. Nella pratica professionale i parametri geomeccanici devono sempre essere calibrati sulla base del rilievo geologico-geomorfologico di campagna, delle evidenze di arresto storiche (*campo blocchi*) e della letteratura tecnica di settore.
